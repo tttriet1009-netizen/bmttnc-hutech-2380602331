@@ -9,6 +9,8 @@ import threading
 server_socket = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 server_socket.bind(('localhost', 12345))
 server_socket.listen(5)
+server_socket.settimeout(1.0)
+print('Server is listening on localhost:12345 (Ctrl + C to stop)')
 
 # Generate RSA key pair
 server_key = RSA.generate(2048)
@@ -70,7 +72,15 @@ def handle_client(client_socket, client_address):
     print(f"Connection with {client_address} closed")
 
 # Accept and handle client connections
-while True:
-    client_socket, client_address = server_socket.accept()
-    client_thread = threading.Thread(target=handle_client, args=(client_socket, client_address))
-    client_thread.start()
+try:
+    while True:
+        try:
+            client_socket, client_address = server_socket.accept()
+        except socket.timeout:
+            continue
+        client_thread = threading.Thread(target=handle_client, args=(client_socket, client_address), daemon=True)
+        client_thread.start()
+except KeyboardInterrupt:
+    print("Server stopped")
+finally:
+    server_socket.close()
